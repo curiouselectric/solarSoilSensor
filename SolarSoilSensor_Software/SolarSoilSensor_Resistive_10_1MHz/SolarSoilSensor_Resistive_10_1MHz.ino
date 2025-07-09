@@ -136,7 +136,7 @@ void setup() {
   {
     mode = 1;
   }
-
+  
   //  // *********** SERIAL DEBUG *******************//
   //  serial.begin(2400);
   //  _delay_ms(50);
@@ -144,18 +144,19 @@ void setup() {
   //  serial.println(soilSetpoint);
   //  serial.println("M: ");
   //  serial.println(mode);
-
-  MCUCR &= ~(_BV(ISC01) | _BV(ISC00));    // INT0 on falling level (button press)
-  setup_watchdog(sleep_time);                      // WDT on approximately 2 seconds sleep
+  
+  MCUCR &= ~(_BV(ISC01) | _BV(ISC00));             // INT0 on falling level (button press)
+  setup_watchdog(sleep_time);                      // WDT on approximately 8 seconds sleep
 }
 
 void loop() {
 
-  if (f_int0 == 1) {
+  if (f_int0 == 1) 
+  {
     // Entered here with button press
-    f_int0 = 0;   //Reset flag
+    //f_int0 = 0;   //Reset flag
     pinMode(LED, INPUT_PULLUP);     // Switch the LED pin to an input, so can be read as the switch press
-    delay(10);  // Settling time
+    delay(5);  // Settling time
 
     int pressTime = 0;
     int oldPressTime = 0;
@@ -187,6 +188,8 @@ void loop() {
     {
       // In this case store the mode in EEPROM
       EEPROM.write(10, (byte)mode);
+      // Lets reset the unit and restart, so the button acts as a hard reset
+      
     }
 
     if (updateCheckValue == true)
