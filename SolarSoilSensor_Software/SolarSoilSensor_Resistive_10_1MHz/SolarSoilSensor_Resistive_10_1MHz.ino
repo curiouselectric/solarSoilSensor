@@ -26,41 +26,41 @@
 #endif
 
 // Pin definitions
-const byte LED_PIN           = 2;
-const byte SOIL_POWER_PIN    = 1;
-const byte SOIL_READ_PIN     = A3;
-const byte SOLAR_PIN         = A2;
-const byte BUZZER_PIN        = 0;
+const byte LED_PIN = 2;
+const byte SOIL_POWER_PIN = 1;
+const byte SOIL_READ_PIN = A3;
+const byte SOLAR_PIN = A2;
+const byte BUZZER_PIN = 0;
 
 // Sensor & timing configuration (Tuned for 0.94F Supercapacitor)
-const int  SOIL_SAMPLES      = 10;    // 10 samples cuts probe on-time in half
-const int  SOIL_DIFFERENCE   = 75;
-const byte SLEEP_TIME        = 9;     // 9 = ~8 seconds WDT timeout
-const byte MAX_MODE          = 3;
-const int  SOIL_CHECK_CYCLES = 8;     // Check soil once every ~64 seconds (8 * 8s)
-const int  CHIRP_CYCLES      = 10;    // Chirp every 10 soil checks (~10.5 minutes)
+const int SOIL_SAMPLES = 10;  // 10 samples cuts probe on-time in half
+const int SOIL_DIFFERENCE = 75;
+const byte SLEEP_TIME = 9;  // 9 = ~8 seconds WDT timeout
+const byte MAX_MODE = 3;
+const int SOIL_CHECK_CYCLES = 8;  // Check soil once every ~64 seconds (8 * 8s)
+const int CHIRP_CYCLES = 10;      // Chirp every 10 soil checks (~10.5 minutes)
 
 // Supercapacitor thresholds (in millivolts)
-const int  MIN_VCC_MV        = 3400;  // Below 3.4V: Disable power-hungry buzzer
-const int  CRITICAL_VCC_MV   = 2300;  // Below 2.3V: Deep sleep only (preserve memory)
+const int MIN_VCC_MV = 3400;       // Below 3.4V: Disable power-hungry buzzer
+const int CRITICAL_VCC_MV = 2300;  // Below 2.3V: Deep sleep only (preserve memory)
 
 // EEPROM addresses
-const int ADDR_SETPOINT_HI   = 0;
-const int ADDR_SETPOINT_LO   = 1;
-const int ADDR_MODE          = 10;
+const int ADDR_SETPOINT_HI = 0;
+const int ADDR_SETPOINT_LO = 1;
+const int ADDR_MODE = 10;
 
 // State variables
 int soilSetpoint = 512;
 byte mode = 1;
-int soilCheckCounter = SOIL_CHECK_CYCLES; // Check immediately on first boot
+int soilCheckCounter = SOIL_CHECK_CYCLES;  // Check immediately on first boot
 int chirpCounter = 0;
 
-volatile boolean f_wdt  = true;
+volatile boolean f_wdt = true;
 volatile boolean f_int0 = false;
 
 void setup() {
   pinMode(LED_PIN, OUTPUT);
-  digitalWrite(LED_PIN, HIGH); // Active-low LED off
+  digitalWrite(LED_PIN, HIGH);  // Active-low LED off
 
   pinMode(SOIL_POWER_PIN, OUTPUT);
   digitalWrite(SOIL_POWER_PIN, LOW);
@@ -86,7 +86,7 @@ void setup() {
     mode = 1;
   }
 
-  MCUCR &= ~(_BV(ISC01) | _BV(ISC00)); // Trigger INT0 on low level (button press)
+  MCUCR &= ~(_BV(ISC01) | _BV(ISC00));  // Trigger INT0 on low level (button press)
   setupWatchdog(SLEEP_TIME);
 }
 
@@ -95,8 +95,7 @@ void loop() {
     handleButtonPress();
     f_wdt = false;
     f_int0 = false;
-  } 
-  else if (f_wdt) {
+  } else if (f_wdt) {
     f_wdt = false;
     checkSoilAndAlert();
   }
@@ -108,17 +107,18 @@ void loop() {
 int readVccMillivolts() {
   // Set Vcc as reference and select internal 1.1V bandgap (MUX[3:0] = 1100)
   ADMUX = _BV(MUX3) | _BV(MUX2);
-  delay(2); // Wait for internal Vref to settle
+  delay(2);  // Wait for internal Vref to settle
 
-  ADCSRA |= _BV(ADSC); // Start conversion
-  while (bit_is_set(ADCSRA, ADSC)); // Wait until complete
+  ADCSRA |= _BV(ADSC);  // Start conversion
+  while (bit_is_set(ADCSRA, ADSC))
+    ;  // Wait until complete
 
-  uint8_t low  = ADCL; // Must read ADCL first
+  uint8_t low = ADCL;  // Must read ADCL first
   uint8_t high = ADCH;
   long result = (high << 8) | low;
 
   if (result == 0) return 0;
-  return (int)(1125300L / result); // 1.1V * 1023 * 1000
+  return (int)(1125300L / result);  // 1.1V * 1023 * 1000
 }
 
 void handleButtonPress() {
@@ -197,8 +197,7 @@ void checkSoilAndAlert() {
     } else if (mode == 2) {
       flash(2);
     }
-  } 
-  else if (isTooWet && mode == 3) {
+  } else if (isTooWet && mode == 3) {
     if (canBuzzerRun) {
       if (chirpCounter <= 1) {
         chirpLow();
@@ -230,14 +229,14 @@ int readSoilMoisture(int settleMs) {
 }
 
 void systemSleep() {
-  GIMSK |= _BV(INT0);                   // Enable INT0 wake-up
-  cbi(ADCSRA, ADEN);                    // Turn off ADC to save power
+  GIMSK |= _BV(INT0);  // Enable INT0 wake-up
+  cbi(ADCSRA, ADEN);   // Turn off ADC to save power
   set_sleep_mode(SLEEP_MODE_PWR_DOWN);
   sleep_enable();
-  sleep_mode();                         // Sleep until WDT or INT0
+  sleep_mode();  // Sleep until WDT or INT0
   sleep_disable();
-  sbi(ADCSRA, ADEN);                    // Re-enable ADC
-  GIMSK &= ~(_BV(INT0));                // Disable INT0 while awake
+  sbi(ADCSRA, ADEN);      // Re-enable ADC
+  GIMSK &= ~(_BV(INT0));  // Disable INT0 while awake
 }
 
 void setupWatchdog(byte timeoutCode) {
